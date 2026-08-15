@@ -39,6 +39,19 @@ if [ -n "$transcript_path" ] && [ -f "$transcript_path" ]; then
     cost=$(jq -s '[.[].costUSD? // 0] | add' "$transcript_path" 2>/dev/null)
 fi
 
+# --- Render a percentage as a short terminal-style progress bar ---
+bar_width=10
+progress_bar() {
+    local pct="$1"
+    local filled
+    filled=$(awk -v p="$pct" -v w="$bar_width" 'BEGIN{f=int((p*w/100)+0.5); if(f<0)f=0; if(f>w)f=w; print f}')
+    local empty=$((bar_width - filled))
+    local filled_str empty_str
+    filled_str=$(printf '%*s' "$filled" '' | tr ' ' '#')
+    empty_str=$(printf '%*s' "$empty" '' | tr ' ' '-')
+    printf '[%s%s]' "$filled_str" "$empty_str"
+}
+
 # --- Colors: native terminal ANSI (dim variants for a status line) ---
 DIM=$(printf '\033[2m')
 RESET=$(printf '\033[0m')
@@ -58,7 +71,7 @@ fi
 line2="${MAGENTA}${model}${RESET}"
 
 if [ -n "$used_pct" ]; then
-    line2="${line2}${DIM}  ${RESET}${YELLOW}ctx $(printf '%.0f' "$used_pct")%${RESET}"
+    line2="${line2}${DIM}  ${RESET}${YELLOW}ctx $(progress_bar "$used_pct") $(printf '%.0f' "$used_pct")%${RESET}"
 fi
 
 if [ -n "$cost" ] && [ "$cost" != "null" ]; then
@@ -66,7 +79,7 @@ if [ -n "$cost" ] && [ "$cost" != "null" ]; then
 fi
 
 if [ -n "$five_hour_pct" ]; then
-    line2="${line2}${DIM}  ${RESET}${BLUE}5h $(printf '%.0f' "$five_hour_pct")%${RESET}"
+    line2="${line2}${DIM}  ${RESET}${BLUE}5h $(progress_bar "$five_hour_pct") $(printf '%.0f' "$five_hour_pct")%${RESET}"
 fi
 
 printf '%s\n%s' "$line1" "$line2"
